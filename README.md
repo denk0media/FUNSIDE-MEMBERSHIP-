@@ -1,2 +1,2 @@
-# StikWar
-Paintball wars 
+# Sidefun
+FUNSIDE
