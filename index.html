@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUNSIDE — Group Contribution, Feed & Member Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+                            400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+                            800: '#065f46', 900: '#064e3b', 950: '#022c22',
+                        },
+                        teal: {
+                            600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a',
+                        },
+                        gold: {
+                            100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d',
+                            400: '#fbbf24', 500: '#f59e0b', 600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        body {
+            background-color: #f3f6f4;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.6; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        #newyear-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 65;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- New Year 2027 Fireworks/Confetti Canvas -->
+    <canvas id="newyear-canvas"></canvas>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+            <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-emerald-900">
+        <div class="w-full max-w-md">
+            <h1 class="text-3xl font-extrabold font-display text-white text-center mb-4">FUNSIDE</h1>
+            <form onsubmit="sendRequest(event)" class="bg-white rounded-2xl p-3 mb-3 space-y-2">
+                <label for="request-name" class="text-sm font-bold">New here? Request to join</label>
+                <input id="request-phone" type="tel" required pattern="[+0-9 ]{10,16}" placeholder="WhatsApp number, e.g. 024 123 4567" aria-label="WhatsApp number" class="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm">
+                <div class="flex gap-2">
+                    <input id="request-name" required maxlength="40" placeholder="Your name" class="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm">
+                    <button class="min-h-[44px] px-4 rounded-xl bg-emerald-700 text-white text-sm font-bold">Request</button>
+                </div>
+                <p id="request-status" aria-live="polite" class="text-xs font-bold text-emerald-800"></p>
+            </form>
+            <!-- Login / Create Account Card -->
+            <div class="bg-white rounded-3xl shadow-2xl p-5 sm:p-8 w-full max-w-md mx-auto">
+                <!-- Auth Tab Toggles -->
+                <div class="flex bg-slate-100 p-1 rounded-2xl mb-5">
+                    <button type="button" id="auth-tab-signin" onclick="switchAuthTab('signin')" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-white text-emerald-900 shadow-sm transition">
+                        Sign In
+                    </button>
+                    <button type="button" id="auth-tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-700 transition">
+                        Create Account
+                    </button>
+                </div>
+
+                <!-- SIGN IN PANEL -->
+                <div id="auth-panel-signin">
+                    <div class="mb-4">
+                        <h2 class="text-lg font-extrabold font-display text-slate-900">Mini-Account Sign In</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Enter your Member ID, Password, and Verification Code.</p>
+                    </div>
+
+                    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Member ID</label>
+                            <div class="relative">
+                                <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="login-id" type="text" required placeholder="e.g. FS01" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Password</label>
+                            <div class="relative">
+                                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="login-password" type="password" required placeholder="Enter password" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1 flex items-center justify-between">
+                                <span>Verification Code</span>
+                                <span class="text-[10px] font-medium text-emerald-700 normal-case">Required</span>
+                            </label>
+                            <div class="relative">
+                                <i data-lucide="key-round" class="w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="login-code" type="text" required placeholder="e.g. FN-AB12-34" class="w-full pl-10 pr-4 py-3 bg-amber-50/50 border border-amber-200 rounded-xl text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pt-1">
+                            <input id="login-remember" type="checkbox" checked class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+                            <span>Keep me signed in on this device</span>
+                        </label>
+                        <button type="submit" class="w-full min-h-[44px] py-3.5 bg-gradient-to-r from-emerald-900 to-teal-800 hover:from-emerald-950 hover:to-teal-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-emerald-900/25 transition flex items-center justify-center gap-2 mt-2">
+                            <span>Verify & Sign In</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- CREATE ACCOUNT PANEL -->
+                <div id="auth-panel-signup" class="hidden">
+                    <div class="mb-4">
+                        <h2 class="text-lg font-extrabold font-display text-slate-900">Create Member Account</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Use the unique Verification Code sent by your Admin.</p>
+                    </div>
+
+                    <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Admin Verification Code *</label>
+                            <div class="relative">
+                                <i data-lucide="key-round" class="w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="signup-code" type="text" required placeholder="e.g. FN-AB12-34" class="w-full pl-10 pr-4 py-2.5 bg-amber-50/50 border border-amber-200 rounded-xl text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Full Display Name *</label>
+                            <input id="signup-name" type="text" required placeholder="e.g. Kwame Boateng" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Password *</label>
+                                <input id="signup-password" type="password" required minlength="4" placeholder="Min 4 chars" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Confirm *</label>
+                                <input id="signup-password-confirm" type="password" required minlength="4" placeholder="Repeat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input id="signup-tiktok" type="text" placeholder="TikTok (@...)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <input id="signup-snap" type="text" placeholder="Snapchat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input id="signup-bday-day" type="number" min="1" max="31" required placeholder="Birth Day (1-31)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <select id="signup-bday-month" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <option value="Jan">January</option><option value="Feb">February</option>
+                                <option value="Mar">March</option><option value="Apr">April</option>
+                                <option value="May">May</option><option value="Jun">June</option>
+                                <option value="Jul">July</option><option value="Aug">August</option>
+                                <option value="Sep">September</option><option value="Oct">October</option>
+                                <option value="Nov">November</option><option value="Dec">December</option>
+                            </select>
+                        </div>
+                        <!-- Optional Profile Pic -->
+                        <div class="flex items-center gap-3 pt-1">
+                            <div id="signup-avatar-preview" class="w-11 h-11 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </div>
+                            <label class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="camera" class="w-4 h-4 text-emerald-700"></i>
+                                <span>Upload Profile Pic (Optional)</span>
+                                <input type="file" accept="image/*" class="hidden" onchange="handleSignupAvatarSelect(event)">
+                            </label>
+                        </div>
+                        <button type="submit" class="w-full min-h-[44px] py-3.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:scale-[0.99] text-emerald-950 font-extrabold rounded-xl shadow-lg shadow-amber-500/25 transition flex items-center justify-center gap-2 mt-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Create My Account</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Production Notice -->
+                <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+                    <p class="text-[11px] text-slate-400">
+                        Need a verification code? Contact your FUNSIDE Admin on WhatsApp.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-view" class="hidden flex-1 flex flex-col pb-20 md:pb-8 min-w-0">
+        <!-- Sticky Top Header -->
+        <header class="bg-emerald-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-5xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-emerald-950 flex items-center justify-center font-bold shadow-sm shrink-0">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-extrabold font-display text-base leading-tight tracking-tight truncate">FUNSIDE</h1>
+                        <p id="header-user-badge" class="text-[11px] text-emerald-200 font-medium truncate max-w-[115px] sm:max-w-xs"></p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center gap-1 bg-emerald-950/50 p-1 rounded-xl">
+                    <button onclick="switchTab('home')" data-tab="home" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Home</button>
+                    <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Feed</button>
+                    <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Chat</button>
+                    <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Calendar</button>
+                    <button onclick="switchTab('members')" data-tab="members" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Members</button>
+                    <button id="nav-admin-desktop" onclick="switchTab('admin')" data-tab="admin" class="nav-btn-desktop hidden px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                        Admin <span id="admin-badge-desktop" class="hidden px-1.5 py-0.5 bg-amber-400 text-emerald-950 text-[10px] font-extrabold rounded-full leading-none">0</span>
+                    </button>
+                    <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Profile</button>
+                </nav>
+
+                <!-- Header Right Actions -->
+                <div class="flex items-center gap-2">
+                    <button onclick="replayNewYearEffect()" title="Replay New Year 2027 Fireworks" class="p-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 transition text-sm leading-none">
+                        ✨
+                    </button>
+                    <button onclick="switchTab('profile')" id="header-avatar-btn" class="rounded-full ring-2 ring-amber-400/70 overflow-hidden w-8 h-8 flex items-center justify-center bg-emerald-800 shrink-0"></button>
+                    <button onclick="handleLogout()" title="Log Out" class="p-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-emerald-100 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="max-w-5xl w-full mx-auto px-3 sm:px-4 pt-4 sm:pt-5 flex-1 min-w-0">
+
+            <!-- Dismissible Happy New Year 2027 Banner -->
+            <div id="newyear-banner" class="mb-4 bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-950 text-white rounded-2xl p-4 shadow-lg border border-amber-400/40 flex items-center gap-3 animate-fade-in relative overflow-hidden">
+                <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">🎆</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">January 1, 2027</p>
+                    <p class="text-sm font-extrabold font-display truncate">Happy New Year 2027, FUNSIDE! 🎉</p>
+                </div>
+                <button onclick="replayNewYearEffect()" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-amber-400 text-emerald-950 text-xs font-extrabold shrink-0 hover:bg-amber-300 transition">Replay ✨</button>
+                <button onclick="document.getElementById('newyear-banner').classList.add('hidden')" title="Dismiss" class="p-1.5 rounded-lg hover:bg-white/10 text-emerald-200 transition shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Birthday Banner (Shown dynamically on Home & Feed) -->
+            <div id="birthday-banner" class="hidden mb-5 bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 rounded-2xl p-4 shadow-md border border-amber-400/60 flex items-center gap-3 animate-fade-in">
+                <div class="w-10 h-10 rounded-xl bg-white/80 flex items-center justify-center text-xl shrink-0 shadow-sm">🎂</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Happy Birthday!</p>
+                    <p id="birthday-banner-text" class="text-sm font-bold text-emerald-950 truncate"></p>
+                </div>
+                <button onclick="switchTab('feed')" class="px-3 py-1.5 rounded-xl bg-emerald-900 text-white text-xs font-bold shrink-0 hover:bg-emerald-950 transition">Send Wish</button>
+            </div>
+
+            <!-- ========== TAB 1: HOME ========== -->
+            <section id="tab-home" class="space-y-5 animate-fade-in">
+                <!-- Greeting & Deposit CTA -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 id="greeting-text" class="text-xl font-extrabold font-display text-slate-900">Akwaaba!</h2>
+                        <p class="text-sm text-slate-500">Group overview for <span class="current-month-label font-semibold text-slate-700"></span>.</p>
+                    </div>
+                    <button onclick="openDepositModal()" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:scale-[0.98] text-emerald-950 font-extrabold rounded-2xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        <span>Deposit Funds</span>
+                    </button>
+                </div>
+
+                <!-- Hero Group Pool Balance Card -->
+                <div class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-amber-400/15 blur-2xl"></div>
+                    <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-teal-400/15 blur-2xl"></div>
+
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-emerald-200 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="landmark" class="w-3.5 h-3.5 text-amber-400"></i> Group Pool Balance
+                            </span>
+                            <span class="text-[11px] font-semibold bg-emerald-950/60 border border-emerald-700/60 px-2.5 py-1 rounded-full text-amber-300 flex items-center gap-1">
+                                <i data-lucide="eye-off" class="w-3 h-3"></i> Private Ledger
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-2 mb-5">
+                            <span class="text-emerald-300 text-lg font-bold">GHS</span>
+                            <span id="stat-pool-balance" class="text-4xl sm:text-5xl font-extrabold font-display tracking-tight">0.00</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3 pt-4 border-t border-emerald-700/60">
+                            <div>
+                                <p class="text-[11px] text-emerald-300 font-medium">Confirmed (Month)</p>
+                                <p class="text-sm sm:text-base font-bold mt-0.5">GHS <span id="stat-month-collected">0</span></p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-emerald-300 font-medium">Total Expenses</p>
+                                <p class="text-sm sm:text-base font-bold mt-0.5 text-amber-300">GHS <span id="stat-total-expenses">0</span></p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-emerald-300 font-medium">Members</p>
+                                <p class="text-sm sm:text-base font-bold mt-0.5"><span id="stat-member-count">0</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Member Personal Progress OR Admin Quick Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Personal Monthly Progress -->
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                                    <i data-lucide="target" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">My 50 GHS Progress</h3>
+                                    <p class="text-[11px] text-slate-500">Flexible monthly contribution</p>
+                                </div>
+                            </div>
+                            <span id="personal-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Partial</span>
+                        </div>
+
+                        <div class="flex items-baseline justify-between mb-2">
+                            <div>
+                                <span id="personal-paid-amount" class="text-2xl font-extrabold font-display text-emerald-900">GHS 0</span>
+                                <span class="text-sm text-slate-400 font-medium">/ 50 GHS</span>
+                            </div>
+                            <span id="personal-percent" class="text-sm font-bold text-emerald-700">0%</span>
+                        </div>
+
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3">
+                            <div id="personal-progress-bar" class="h-full bg-gradient-to-r from-emerald-600 to-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <p id="personal-remaining-text" class="text-xs text-slate-600 font-medium"></p>
+                    </div>
+
+                    <!-- Recent Group Expenses -->
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i> Group Expenses
+                            </h3>
+                            <span id="home-expenses-total-pill" class="text-[11px] font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full">- GHS 0</span>
+                        </div>
+                        <div id="home-expenses-list" class="space-y-2.5 max-h-44 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- My Recent Transactions -->
+                <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="history" class="w-4 h-4 text-emerald-700"></i> My Transactions
+                            </h3>
+                            <p class="text-[11px] text-slate-500">Private — only you and the Admin can view your deposits.</p>
+                        </div>
+                        <button onclick="openDepositModal()" class="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1">
+                            + Deposit
+                        </button>
+                    </div>
+                    <div id="my-transactions-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 2: COMMUNITY FEED ========== -->
+            <section id="tab-feed" class="hidden space-y-5 animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold font-display text-slate-900">Community Feed</h2>
+                        <p class="text-sm text-slate-500">Share updates, photos, and vibes with FUNSIDE.</p>
+                    </div>
+                </div>
+
+                <!-- Post Composer -->
+                <form onsubmit="handleCreatePost(event)" class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <div id="composer-avatar" class="w-10 h-10 rounded-full overflow-hidden shrink-0"></div>
+                        <textarea id="post-content" rows="2" placeholder="What's happening in FUNSIDE today?" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white resize-none transition"></textarea>
+                    </div>
+                    <div id="post-image-preview-wrap" class="hidden relative w-fit">
+                        <img id="post-image-preview" src="" alt="Preview" class="max-h-48 rounded-2xl border border-slate-200 object-cover">
+                        <button type="button" onclick="clearPostImage()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 text-white flex items-center justify-center hover:bg-red-600 transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer transition">
+                            <i data-lucide="image" class="w-4 h-4 text-emerald-700"></i>
+                            <span>Add Photo</span>
+                            <input id="post-image-input" type="file" accept="image/*" class="hidden" onchange="handlePostImageSelect(event)">
+                        </label>
+                        <button type="submit" class="px-5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>Post</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Feed Posts Stream -->
+                <div id="feed-posts-list" class="space-y-4"></div>
+            </section>
+
+            <!-- ========== TAB 2.5: GROUP CHAT ========== -->
+            <section id="tab-chat" class="hidden space-y-3 sm:space-y-4 animate-fade-in min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h2 class="text-lg sm:text-xl font-extrabold font-display text-slate-900 flex items-center gap-2">
+                            <i data-lucide="messages-square" class="w-5 h-5 text-emerald-700 shrink-0"></i> Group Chat
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 truncate">Real-time chat space for all FUNSIDE members.</p>
+                    </div>
+                    <span id="chat-count-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold shrink-0">0 messages</span>
+                </div>
+
+                <div class="glass-card rounded-3xl shadow-sm border border-slate-200/70 flex flex-col h-[calc(100dvh-180px)] sm:h-[calc(100dvh-140px)] min-h-[340px] overflow-hidden min-w-0">
+                    <!-- Messages Container -->
+                    <select id="chat-with" aria-label="Chat with" onchange="chatWith = this.value; renderAll(); scrollChatToBottom()" class="m-2 min-h-[44px] px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold"></select>
+<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 bg-slate-50/60 min-w-0"></div>
+
+                    <!-- Message Input Form -->
+                    <form onsubmit="handleSendChat(event)" class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                        <input id="chat-input" type="text" required placeholder="Type a message to FUNSIDE..." class="flex-1 min-w-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        <button type="submit" class="min-h-[44px] min-w-[44px] px-3.5 sm:px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 active:scale-[0.98] text-white font-bold rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition shrink-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline text-xs">Send</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ========== TAB 2.8: CALENDAR ========== -->
+            <section id="tab-calendar" class="hidden space-y-5 animate-fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold font-display text-slate-900 flex items-center gap-2">
+                            <i data-lucide="calendar-days" class="w-5 h-5 text-emerald-700"></i> Group Calendar
+                        </h2>
+                        <p class="text-sm text-slate-500">Birthdays, 50 GHS deadlines & FUNSIDE events.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <span id="calendar-month-label" class="px-4 py-2 rounded-xl bg-emerald-900 text-white text-xs font-extrabold font-display min-w-[135px] text-center">January 2027</span>
+                        <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Today</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> Birthday 🎂</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 50 GHS Deadline</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span> Group Event</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Monthly Grid -->
+                    <div class="lg:col-span-2 glass-card rounded-3xl p-3 sm:p-5 shadow-sm border border-slate-200/70 min-w-0">
+                        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+                    </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+                    </div>
+
+                    <!-- Selected Day Details & Add Event -->
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Selected Date</p>
+                                <h3 id="calendar-selected-label" class="text-base font-extrabold font-display text-slate-900">Jan 1, 2027</h3>
+                            </div>
+                        </div>
+                        <div id="calendar-day-events" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+
+                        <form onsubmit="handleAddCalendarEvent(event)" class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-700">Add Group Event / Reminder</p>
+                            <input id="cal-event-title" type="text" required placeholder="e.g. Monthly Hangout" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <input id="cal-event-note" type="text" placeholder="Time or location (optional)" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <button type="submit" class="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add to Selected Date
+                            </button>
+                        </form>
+                    </div>
+                            </section>
+
+            <!-- ========== TAB 3: MEMBERS DIRECTORY ========== -->
+            <section id="tab-members" class="hidden space-y-5 animate-fade-in">
+<div id="admin-extra" class="hidden space-y-3"></div>
+                <div>
+                    <h2 class="text-xl font-extrabold font-display text-slate-900">Members Directory</h2>
+                    <p id="members-privacy-note" class="text-sm text-slate-500">Connect on TikTok & Snap. Financial amounts are hidden for privacy.</p>
+                </div>
+                <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </section>
+
+            <!-- ========== TAB 4: ADMIN PANEL (ADMIN ONLY) ========== -->
+            <section id="tab-admin" class="hidden space-y-5 animate-fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold font-display text-slate-900 flex items-center gap-2">
+                            <i data-lucide="shield" class="w-5 h-5 text-emerald-700"></i> Admin / Treasurer Hub
+                        </h2>
+                        <p class="text-sm text-slate-500">Full visibility, verification codes, approvals & expenses.</p>
+                    </div>
+                    <button onclick="openWhatsAppSummaryModal()" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>Export WhatsApp Summary</span>
+                    </button>
+                </div>
+
+                <!-- Pending Deposits Queue -->
+                <div class="glass-card rounded-3xl p-5 shadow-sm border border-amber-200">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Pending Deposits Queue
+                    </h3>
+                    <div id="admin-pending-list" class="space-y-3"></div>
+                </div>
+
+                <!-- Full Member Ledger & Code Manager -->
+                <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-emerald-700"></i> Full Member Ledger (<span class="current-month-label"></span>)
+                        </h3>
+                        <button onclick="openCreateMemberModal()" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-emerald-950 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Create New Member
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto -mx-2 px-2">
+                        <table class="w-full text-left border-collapse min-w-[600px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-400">
+                                    <th class="pb-2.5 font-bold">Member</th>
+                                    <th class="pb-2.5 font-bold">Paid (Month)</th>
+                                    <th class="pb-2.5 font-bold">Status</th>
+                                    <th class="pb-2.5 font-bold">Login Code / Pass</th>
+                                    <th class="pb-2.5 font-bold text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-ledger-table" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin Expenses Manager -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                        <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="plus-square" class="w-4 h-4 text-red-500"></i> Log Group Expense
+                        </h3>
+                        <form onsubmit="handleAddExpense(event)" class="space-y-3">
+                            <input id="exp-title" type="text" required placeholder="Expense title (e.g. Hangout Snacks)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <input id="exp-amount" type="number" min="1" step="0.01" required placeholder="Amount (GHS)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                <select id="exp-category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    <option value="Events">Events</option>
+                                    <option value="Refreshments">Refreshments</option>
+                                    <option value="Venue">Venue</option>
+                                    <option value="Support">Member Support</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <input id="exp-note" type="text" placeholder="Optional receipt note..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <button type="submit" class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition">Add Expense & Deduct Pool</button>
+                        </form>
+                    </div>
+
+                    <!-- Payment Settings -->
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                        <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i> Payment & Group Settings
+                        </h3>
+                        <form onsubmit="handleSaveSettings(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">MTN MoMo / Telecel Number</label>
+                                <input id="set-momo-number" type="text" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Account Name</label>
+                                <input id="set-momo-name" type="text" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Paystack Payment Link (Optional)</label>
+                                <input id="set-paystack-link" type="url" placeholder="https://paystack.com/pay/your-link" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Monthly Target (GHS)</label>
+                                <input id="set-monthly-target" type="number" min="1" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-xl transition">Save Settings</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Admin Delete Expenses List -->
+                <div class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">All Recorded Expenses</h3>
+                    <div id="admin-expenses-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- Verification Codes Pool (100 Pre-generated) -->
+                <div class="glass-card rounded-3xl p-5 shadow-sm border border-amber-200/80 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="key-round" class="w-4 h-4 text-amber-500"></i> Verification Codes Pool
+                                <span id="codes-pool-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">100</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-500">Send an unused code to a member so they can create their own account.</p>
+                        </div>
+                        <button onclick="generateExtraCodes(10)" class="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition shrink-0">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Generate +10 Codes
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input id="codes-search" type="text" oninput="renderVerificationCodesPool()" placeholder="Search code or Member ID..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div class="flex bg-slate-100 p-1 rounded-xl shrink-0">
+                            <button type="button" onclick="setCodesFilter('all')" data-cfilter="all" class="cfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-emerald-900 shadow-sm transition">All</button>
+                            <button type="button" onclick="setCodesFilter('available')" data-cfilter="available" class="cfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition">Available</button>
+                            <button type="button" onclick="setCodesFilter('used')" data-cfilter="used" class="cfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition">Used</button>
+                        </div>
+                    </div>
+
+                    <div id="admin-codes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1"></div>
+                </div>
+            </section>
+
+            <!-- ========== TAB 5: PROFILE ========== -->
+            <section id="tab-profile" class="hidden space-y-5 animate-fade-in">
+                <div>
+                    <h2 class="text-xl font-extrabold font-display text-slate-900">My Profile</h2>
+                    <p class="text-sm text-slate-500">Update your profile picture, social handles, birthday & password.</p>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6 shadow-sm border border-slate-200/70 max-w-xl">
+                    <!-- Avatar Uploader -->
+                    <div class="flex flex-col sm:flex-row items-center gap-4 pb-6 mb-6 border-b border-slate-100">
+                        <div id="profile-avatar-large" class="w-24 h-24 rounded-full overflow-hidden ring-4 ring-emerald-100 shadow-md shrink-0"></div>
+                        <div class="text-center sm:text-left">
+                            <p id="profile-display-id" class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 inline-block px-2.5 py-0.5 rounded-full mb-1"></p>
+                            <h3 id="profile-display-name" class="text-lg font-extrabold text-slate-900"></h3>
+                            <label class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span>Change Profile Pic</span>
+                                <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleProfileUpdate(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Display Name</label>
+                            <input id="prof-name" type="text" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">TikTok Handle</label>
+                                <input id="prof-tiktok" type="text" placeholder="@username" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Snapchat Handle</label>
+                                <input id="prof-snap" type="text" placeholder="snap.handle" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Birth Day</label>
+                                <input id="prof-bday-day" type="number" min="1" max="31" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Birth Month</label>
+                                <select id="prof-bday-month" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    <option value="Jan">January</option><option value="Feb">February</option>
+                                    <option value="Mar">March</option><option value="Apr">April</option>
+                                    <option value="May">May</option><option value="Jun">June</option>
+                                    <option value="Jul">July</option><option value="Aug">August</option>
+                                    <option value="Sep">September</option><option value="Oct">October</option>
+                                    <option value="Nov">November</option><option value="Dec">December</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                            <input id="prof-password" type="text" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div class="flex items-center gap-3 pt-2">
+                            <button type="submit" class="flex-1 py-3 bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-bold rounded-xl shadow-md transition">Save Profile</button>
+                            <button type="button" onclick="handleLogout()" class="px-5 py-3 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold rounded-xl transition">Logout</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+            <div class="flex items-center justify-around h-16 px-0.5 overflow-x-auto">
+                <button onclick="switchTab('home')" data-tab="home" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-800">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Home</span>
+                </button>
+                <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400">
+                    <i data-lucide="newspaper" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Feed</span>
+                </button>
+                <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400">
+                    <i data-lucide="messages-square" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Chat</span>
+                </button>
+                <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400">
+                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Cal</span>
+                </button>
+                <button onclick="switchTab('members')" data-tab="members" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Dir</span>
+                </button>
+                <button id="nav-admin-mobile" onclick="switchTab('admin')" data-tab="admin" class="nav-btn-mobile hidden flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400 relative">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Admin</span>
+                    <span id="admin-badge-mobile" class="hidden absolute top-1 right-1 w-4 h-4 bg-amber-500 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center">0</span>
+                </button>
+                <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn-mobile flex-1 min-w-[46px] flex flex-col items-center justify-center gap-0.5 py-1 text-slate-400">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Me</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== DEPOSIT MODAL ==================== -->
+    <div id="deposit-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-[95vw] sm:w-full max-w-lg mx-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold font-display text-slate-900">Deposit Funds</h3>
+                <button onclick="closeModal('deposit-modal')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleDepositSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Amount (GHS)</label>
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button type="button" onclick="setDepositAmount(10)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-bold transition">10</button>
+                        <button type="button" onclick="setDepositAmount(20)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-bold transition">20</button>
+                        <button type="button" onclick="setDepositAmount(25)" class="py-2 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50 text-xs font-bold transition">25</button>
+                        <button type="button" onclick="setDepositAmount(50)" class="py-2 rounded-xl border border-emerald-600 bg-emerald-50 text-xs font-bold text-emerald-800 transition">50</button>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">GHS</span>
+                        <input id="deposit-amount" type="number" min="1" step="0.01" required value="50" class="w-full pl-14 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Payment Method</label>
+                    <div class="flex bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="method-momo-btn" onclick="switchPaymentMethod('momo')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-emerald-900 shadow-sm transition">MTN MoMo / Telecel</button>
+                        <button type="button" id="method-paystack-btn" onclick="switchPaymentMethod('paystack')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition">Paystack Link</button>
+                    </div>
+                </div>
+                <div id="method-momo-panel" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold text-amber-800 uppercase">Send MoMo To</p>
+                            <p id="display-momo-number" class="text-base font-extrabold text-slate-900"></p>
+                            <p id="display-momo-name" class="text-xs text-slate-600 font-medium"></p>
+                        </div>
+                        <button type="button" onclick="copyMomoNumber()" class="px-3 py-2 bg-white hover:bg-amber-100 border border-amber-300 rounded-xl text-xs font-bold text-amber-900 flex items-center gap-1.5 shadow-sm transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                        </button>
+                    </div>
+                    <input id="deposit-ref" type="text" placeholder="Transaction ID / Reference (optional)" class="w-full px-3.5 py-2.5 bg-white border border-amber-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div id="method-paystack-panel" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center space-y-3">
+                    <p class="text-xs text-emerald-900 font-medium">Pay via card or MoMo using our Paystack checkout link.</p>
+                    <a id="display-paystack-link" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Pay with Paystack
+                    </a>
+                    <p id="display-paystack-missing" class="hidden text-xs text-amber-800 bg-amber-100 border border-amber-200 rounded-xl p-2.5 font-medium">
+                        No Paystack link has been set yet. Please contact the Admin or use MoMo.
+                    </p>
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i> Submit for Admin Approval
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CREATE MEMBER MODAL (ADMIN) ==================== -->
+    <div id="create-member-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-[95vw] sm:w-full max-w-lg mx-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold font-display text-slate-900">Create Member Account</h3>
+                <button onclick="closeModal('create-member-modal')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleCreateMember(event)" class="space-y-3.5">
+                <input id="new-mem-name" type="text" required placeholder="Full Display Name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <div class="grid grid-cols-2 gap-3">
+                    <input id="new-mem-tiktok" type="text" placeholder="TikTok (@...)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <input id="new-mem-snap" type="text" placeholder="Snapchat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <input id="new-mem-bday-day" type="number" min="1" max="31" required placeholder="Birth Day (1-31)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <select id="new-mem-bday-month" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        <option value="Jan">Jan</option><option value="Feb">Feb</option><option value="Mar">Mar</option>
+                        <option value="Apr">Apr</option><option value="May">May</option><option value="Jun">Jun</option>
+                        <option value="Jul">Jul</option><option value="Aug">Aug</option><option value="Sep">Sep</option>
+                        <option value="Oct">Oct</option><option value="Nov">Nov</option><option value="Dec">Dec</option>
+                    </select>
+                </div>
+                <input id="new-mem-pass" type="text" required value="1234" placeholder="Initial Password" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <p class="text-[11px] text-slate-500">A unique <strong>Member ID</strong> (e.g. FS05) and <strong>Admin Verification Code</strong> (e.g. FN-XXXX) will be auto-generated.</p>
+                <button type="submit" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl shadow-md transition">Generate Account & Code</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== WHATSAPP SUMMARY MODAL ==================== -->
+    <div id="whatsapp-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-[95vw] sm:w-full max-w-lg mx-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold font-display text-slate-900">WhatsApp Summary</h3>
+                <button onclick="closeModal('whatsapp-modal')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Anonymized total-only update ready for your WhatsApp group.</p>
+            <textarea id="whatsapp-summary-text" readonly rows="9" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono text-slate-700 focus:outline-none resize-none mb-4"></textarea>
+            <button onclick="copyWhatsAppSummary()" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copy to Clipboard
+            </button>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-xs">
+            <h3 id="confirm-title" class="font-extrabold text-slate-900"></h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mt-1"></p>
+            <div class="flex gap-2 mt-4">
+                <button type="button" id="confirm-cancel-btn" class="flex-1 min-h-[44px] rounded-xl bg-slate-100 font-bold text-sm">Cancel</button>
+                <button type="button" id="confirm-ok-btn" class="flex-1 min-h-[44px] rounded-xl bg-red-600 text-white font-bold text-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        const STORAGE_KEY = 'funside_prod_state';
+        const SESSION_KEY = 'funside_prod_session';
+        let currentUser = null;
+        let activePaymentMethod = 'momo';
+        let pendingPostImageBase64 = null;
+        let pendingSignupAvatarBase64 = null;
+        let codesFilter = 'all';
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth(); // 0 = January
+        let selectedCalDate = new Date().toLocaleDateString('en-CA');
+        const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const MONTH_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+        function getCurrentMonthKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getCurrentMonthLabel() {
+            return new Date().toLocaleString('en-GH', { month: 'long', year: 'numeric' });
+        }
+
+        function getTodayDayMonth() {
+            const now = new Date();
+            return { day: now.getDate(), month: MONTH_ABBR[now.getMonth()] };
+        }
+
+        function generateVerificationCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let p1 = '', p2 = '';
+            for (let i = 0; i < 4; i++) p1 += chars[Math.floor(Math.random() * chars.length)];
+            for (let i = 0; i < 2; i++) p2 += chars[Math.floor(Math.random() * chars.length)];
+            return `FN-${p1}-${p2}`;
+        }
+
+        function generateUniqueCodesPool(count, existingSet = new Set()) {
+            const list = [];
+            while (list.length < count) {
+                const c = generateVerificationCode();
+                if (!existingSet.has(c)) {
+                    existingSet.add(c);
+                    list.push({ code: c, used: false, usedBy: null });
+                }
+            }
+            return list;
+        }
+
+        function getDefaultState() {
+            return {
+                settings: {
+                    momoNumber: '',
+                    momoName: 'FUNSIDE TREASURER',
+                    paystackLink: '',
+                    monthlyTarget: 50
+                },
+                members: [
+                    { id: 'FS01', name: 'Admin Treasurer', password: 'admin', code: 'FUN-ADM1', role: 'admin', avatar: null, tiktok: '', snap: '', bdayDay: 1, bdayMonth: 'Jan' }
+                ],
+                deposits: [],
+                expenses: [],
+                posts: [],
+                messages: [],
+                events: [
+                    { id: 'EV-NY27', date: '2027-01-01', title: 'Happy New Year 2027! 🎉', note: 'New year contribution goal begins — 50 GHS/month.', createdBy: 'FS01' }
+                ],
+                verificationCodes: generateUniqueCodesPool(100)
+            };
+        }
+
+        function loadState() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                const init = getDefaultState();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+                return init;
+            }
+            const parsed = JSON.parse(raw);
+            let dirty = false;
+            if (!parsed.messages) { parsed.messages = []; dirty = true; }
+            if (!parsed.events) { parsed.events = []; dirty = true; }
+            if (!parsed.settings) { parsed.settings = { momoNumber: '', momoName: 'FUNSIDE TREASURER', paystackLink: '', monthlyTarget: 50 }; dirty = true; }
+            if (!parsed.settings.monthlyTarget) { parsed.settings.monthlyTarget = 50; dirty = true; }
+            if (!parsed.verificationCodes || parsed.verificationCodes.length === 0) {
+                parsed.verificationCodes = generateUniqueCodesPool(100);
+                dirty = true;
+            }
+            if (!parsed.members || !parsed.members.find(m => m.id === 'FS01')) {
+                parsed.members = parsed.members || [];
+                parsed.members.unshift({ id: 'FS01', name: 'Admin Treasurer', password: 'admin', code: 'FUN-ADM1', role: 'admin', avatar: null, tiktok: '', snap: '', bdayDay: 1, bdayMonth: 'Jan' });
+                dirty = true;
+            }
+            if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            return parsed;
+        }
+
+        function saveState(state) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                sync();
+            } catch (error) {
+                showToast('Not saved: storage on this device is full. Delete some photo posts.', 'error');
+                throw error;
+            }
+        }
+
+        // Auth Tab Switching
+        function switchAuthTab(tab) {
+            const isSignIn = tab === 'signin';
+            document.getElementById('auth-panel-signin').classList.toggle('hidden', !isSignIn);
+            document.getElementById('auth-panel-signup').classList.toggle('hidden', isSignIn);
+            document.getElementById('auth-tab-signin').className = isSignIn
+                ? 'flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-white text-emerald-900 shadow-sm transition'
+                : 'flex-1 py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-700 transition';
+            document.getElementById('auth-tab-signup').className = !isSignIn
+                ? 'flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-white text-emerald-900 shadow-sm transition'
+                : 'flex-1 py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-700 transition';
+            lucide.createIcons();
+        }
+
+        async function handleSignupAvatarSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                pendingSignupAvatarBase64 = await compressImageFile(file, 256, 0.78);
+                document.getElementById('signup-avatar-preview').innerHTML = `<img src="${pendingSignupAvatarBase64}" class="w-full h-full object-cover">`;
+            } catch {
+                showToast('Could not process profile picture.', 'error');
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            await sync();
+            const state = loadState();
+            const codeInput = document.getElementById('signup-code').value.trim().toUpperCase();
+            const name = document.getElementById('signup-name').value.trim();
+            const pass = document.getElementById('signup-password').value.trim();
+            const confirmPass = document.getElementById('signup-password-confirm').value.trim();
+            const tiktok = document.getElementById('signup-tiktok').value.trim();
+            const snap = document.getElementById('signup-snap').value.trim();
+            const bdayDay = parseInt(document.getElementById('signup-bday-day').value, 10) || 1;
+            const bdayMonth = document.getElementById('signup-bday-month').value;
+
+            if (pass !== confirmPass) {
+                showToast('Passwords do not match.', 'error');
+                return;
+            }
+            const codeEntry = state.verificationCodes.find(c => c.code.toUpperCase() === codeInput);
+            if (!codeEntry) {
+                showToast('Invalid Verification Code. Ask your Admin for a valid code.', 'error');
+                return;
+            }
+            if (codeEntry.used) {
+                showToast(`This code was already used by ${codeEntry.usedBy}.`, 'error');
+                return;
+            }
+
+            const newId = nextMemberId(state.members);
+
+            const newMember = {
+                id: newId,
+                name,
+                password: pass,
+                code: codeEntry.code,
+                role: 'member',
+                avatar: pendingSignupAvatarBase64 || null,
+                tiktok,
+                snap,
+                bdayDay,
+                bdayMonth
+            };
+            codeEntry.used = true;
+            codeEntry.usedBy = newId;
+            state.members.push(newMember);
+            saveState(state);
+
+            pendingSignupAvatarBase64 = null;
+            currentUser = newMember;
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ id: newMember.id, code: newMember.code }));
+            showToast(`Account created! Your Member ID is ${newId}`);
+            enterApp();
+            setTimeout(replayNewYearEffect, 300);
+        }
+
+        // ==================== ADMINS, REQUESTS, VISITORS, PRIVATE CHAT ====================
+        const deviceId = localStorage.getItem('funside_device') || 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        localStorage.setItem('funside_device', deviceId);
+        let chatWith = '';
+
+        function badge(m) {
+            if (m?.role !== 'admin') return '';
+            const gold = m.id === 'FS01';
+            return ` <span title="${gold ? 'Main admin' : 'Admin'}" aria-label="${gold ? 'Main admin' : 'Admin'}" style="display:inline-flex;width:15px;height:15px;border-radius:50%;background:${gold ? '#d4a017' : '#2563eb'};color:#fff;font-size:10px;align-items:center;justify-content:center;vertical-align:middle">✓</span>`;
+        }
+
+        function update(change) {
+            const state = loadState();
+            change(state);
+            saveState(state);
+            if (currentUser) renderAll();
+            renderRequest();
+        }
+
+        function recordVisit() {
+            update(s => {
+                s.visits = (s.visits || []).filter(v => v.id !== deviceId);
+                s.visits.push({ id: deviceId, who: currentUser?.id || null, at: Date.now() });
+            });
+        }
+
+        function sendRequest(e) {
+            e.preventDefault();
+            const name = document.getElementById('request-name').value.trim();
+            let phone = document.getElementById('request-phone').value.replace(/\D/g, '');
+            if (phone.startsWith('0')) phone = '233' + phone.slice(1); // Ghana numbers
+            if (!name || !phone) return;
+            update(s => {
+                s.requests = (s.requests || []).filter(r => r.id !== deviceId);
+                s.requests.push({ id: deviceId, name, phone, status: 'pending' });
+            });
+        }
+
+        function renderRequest() {
+            const r = (loadState().requests || []).find(x => x.id === deviceId);
+            const box = document.getElementById('request-status');
+            box.textContent = !r ? '' : r.status === 'approved' ? `Approved! Your code is ${r.code}. It is filled in under Create Account.`
+                : r.status === 'declined' ? 'Your request was declined.' : 'Request sent. Keep this page open, or come back later on this phone.';
+            const input = document.getElementById('signup-code');
+            if (r?.status === 'approved' && !input.value) input.value = r.code;
+        }
+
+        function answerRequest(id, approve) {
+            if (currentUser?.role !== 'admin') return;
+            update(s => {
+                const r = (s.requests || []).find(x => x.id === id);
+                if (!r) return;
+                r.status = approve ? 'approved' : 'declined';
+                if (approve) {
+                    const [entry] = generateUniqueCodesPool(1, new Set(s.verificationCodes.map(c => c.code)));
+                    s.verificationCodes.push(entry);
+                    r.code = entry.code;
+                }
+            });
+        }
+
+        function toggleAdmin(id) {
+            if (currentUser?.role !== 'admin' || id === 'FS01') return;
+            update(s => {
+                const m = s.members.find(x => x.id === id);
+                if (m) m.role = m.role === 'admin' ? 'member' : 'admin';
+            });
+        }
+
+        function renderExtras() {
+            const state = loadState();
+            const me = state.members.find(m => m.id === currentUser.id);
+            if (!me) return;
+            currentUser = me;
+            const isAdmin = me.role === 'admin';
+            ['nav-admin-desktop', 'nav-admin-mobile'].forEach(i => document.getElementById(i).classList.toggle('hidden', !isAdmin));
+
+            const others = state.members.filter(m => m.id !== me.id);
+            const select = document.getElementById('chat-with');
+            select.innerHTML = '<option value="">Group chat</option>' + others.map(m => `<option value="${esc(m.id)}">Private: ${esc(m.name)}</option>`).join('');
+            select.value = chatWith;
+
+            const panel = document.getElementById('admin-extra');
+            panel.classList.toggle('hidden', !isAdmin);
+            if (!isAdmin) return;
+            const btn = (label, call) => `<button type="button" onclick="${call}" class="min-h-[36px] px-3 rounded-lg bg-slate-100 text-xs font-bold">${label}</button>`;
+            const row = (text, buttons = '') => `<div class="flex items-center gap-2 py-1.5 text-sm"><span class="flex-1 min-w-0">${text}</span>${buttons}</div>`;
+            const card = (title, rows) => `<details open class="bg-white border border-slate-200 rounded-2xl p-3"><summary class="font-extrabold text-sm">${title}</summary>${rows || row('Nothing yet.')}</details>`;
+            const pending = (state.requests || []).filter(r => r.status === 'pending');
+            const visits = [...(state.visits || [])].sort((a, b) => b.at - a.at).slice(0, 50);
+            const toSend = (state.requests || []).filter(r => r.status === 'approved' && r.phone && state.verificationCodes.some(c => c.code === r.code && !c.used));
+            const whatsApp = r => {
+                const text = `Hi ${r.name}, your FUNSIDE verification code is ${r.code}. Create your account here: ${location.origin}${location.pathname}`;
+                return `<a href="https://wa.me/${esc(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" class="min-h-[36px] px-3 py-2 rounded-lg bg-green-600 text-white text-xs font-bold">Send on WhatsApp</a>`;
+            };
+            panel.innerHTML =
+                card(`Codes to send (${toSend.length})`, toSend.map(r => row(esc(r.name), whatsApp(r))).join('')) +
+                card(`Member requests (${pending.length})`, pending.map(r => row(esc(r.name), btn('Approve', `answerRequest('${esc(r.id)}', true)`) + btn('Decline', `answerRequest('${esc(r.id)}', false)`))).join('')) +
+                card('Admins', others.filter(m => m.id !== 'FS01').map(m => row(esc(m.name) + badge(m), btn(m.role === 'admin' ? 'Remove admin' : 'Make admin', `toggleAdmin('${esc(m.id)}')`))).join('')) +
+                card('Who opened the link', visits.map(v => {
+                    const m = state.members.find(x => x.id === v.who);
+                    return row((m ? esc(m.name) + badge(m) : 'Visitor (not signed in)') + `<br><small class="text-slate-500">${new Date(v.at).toLocaleString()}</small>`);
+                }).join(''));
+        }
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function nextMemberId(members) {
+            const max = members.reduce((n, m) => Math.max(n, parseInt(m.id.replace(/\D/g, ''), 10) || 0), 0);
+            return `FS${String(max + 1).padStart(2, '0')}`;
+        }
+
+        // ==================== SHARED ONLINE DATA (Supabase) ====================
+        // Paste your two values between the quotes. Left empty, data stays on this device.
+        const DB_URL = 'https://mzycmawtweckjcbkerws.supabase.co';   // e.g. https://abcdxyz.supabase.co
+        const DB_KEY = 'sb_publishable_NGdsDwFvvJjF1pm-xp-3dQ_CddjMS5p';   // the "publishable" (or "anon public") key
+        const BASE_KEY = 'funside_synced', VERSION_KEY = 'funside_version';
+        const LISTS = { members: 'id', deposits: 'id', expenses: 'id', posts: 'id', messages: 'id', events: 'id', verificationCodes: 'code', requests: 'id', visits: 'id' };
+        let syncJob = null;
+
+        // The database reorders object keys, so compare with keys sorted
+        const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x);
+        const pick = (base, mine, theirs) => stable(mine) === stable(base) ? theirs : mine;
+
+        // Keeps both people's changes when two devices save at about the same time
+        function mergeState(base, mine, theirs) {
+            const out = { settings: pick(base.settings, mine.settings, theirs.settings) };
+            for (const [name, key] of Object.entries(LISTS)) {
+                const [b, m, t] = [base, mine, theirs].map(s => new Map((s[name] || []).map(x => [x[key], x])));
+                const added = [...m.keys()].filter(id => !t.has(id));
+                const newestFirst = name === 'posts' || name === 'expenses';
+                const ids = newestFirst ? [...added, ...t.keys()] : [...t.keys(), ...added];
+                out[name] = ids.map(id => pick(b.get(id), m.get(id), t.get(id))).filter(Boolean);
+            }
+            return out;
+        }
+
+        async function api(query, method = 'GET', body) {
+            const res = await fetch(`${DB_URL}/rest/v1/funside${query}`, {
+                method,
+                headers: { apikey: DB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                body: body && JSON.stringify(body)
+            });
+            if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+            return res.json();
+        }
+
+        async function runSync() {
+            const mine = loadState();
+            const base = JSON.parse(localStorage.getItem(BASE_KEY) || 'null');
+            const [head] = await api('?id=eq.1&select=version');
+            if (head && base && String(head.version) === localStorage.getItem(VERSION_KEY) && stable(mine) === stable(base)) return;
+
+            let shared = mine, version = 1;
+            if (!head) {
+                await api('', 'POST', { id: 1, version, data: mine });
+            } else {
+                const [row] = await api('?id=eq.1&select=data,version');
+                shared = base ? mergeState(base, mine, row.data) : row.data;
+                version = row.version;
+                if (stable(shared) !== stable(row.data)) {
+                    const saved = await api(`?id=eq.1&version=eq.${version}`, 'PATCH', { data: shared, version: ++version });
+                    if (!saved.length) return; // someone else saved first; retried on the next round
+                }
+            }
+            const latest = mergeState(mine, loadState(), shared); // keep anything saved while we waited
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(latest));
+            localStorage.setItem(BASE_KEY, JSON.stringify(shared));
+            localStorage.setItem(VERSION_KEY, version);
+
+            const typing = document.activeElement?.matches('input, textarea, select');
+            renderRequest();
+            if (currentUser && !typing && stable(latest) !== stable(mine)) renderAll();
+        }
+
+        function sync() {
+            if (!DB_URL || !DB_KEY) return Promise.resolve();
+            syncJob ||= runSync().catch(console.warn).finally(() => { syncJob = null; });
+            return syncJob;
+        }
+        setInterval(sync, 8000);
+
+        // Image Compression Helper (Canvas -> compressed JPEG base64)
+        function compressImageFile(file, maxSize = 480, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let w = img.width, h = img.height;
+                        if (w > h && w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; }
+                        else if (h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Avatar HTML Generator
+        function getAvatarHTML(member, sizeClass = 'w-10 h-10', textClass = 'text-xs') {
+            if (!member) return '';
+            if (member.avatar) {
+                return `<img src="${member.avatar}" alt="${esc(member.name)}" class="${sizeClass} rounded-full object-cover">`;
+            }
+            const initials = member.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase().replace(/[<>&]/g, '');
+            const bg = member.role === 'admin'
+                ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-emerald-950'
+                : 'bg-gradient-to-br from-emerald-700 to-teal-600 text-white';
+            return `<div class="${sizeClass} rounded-full ${bg} flex items-center justify-center font-extrabold ${textClass}">${initials}</div>`;
+        }
+
+        // Toast & Confirm Utilities
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-emerald-900' : 'bg-emerald-700';
+            const icon = type === 'error' ? 'alert-circle' : 'check-circle';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 pointer-events-auto animate-fade-in`;
+            el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 3000);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const cleanup = () => modal.classList.add('hidden');
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+        }
+
+        function copyText(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(successMsg);
+        }
+
+        // Auth Flow
+        async function handleLogin(e) {
+            e.preventDefault();
+            await sync();
+            const state = loadState();
+            const id = document.getElementById('login-id').value.trim().toUpperCase();
+            const pass = document.getElementById('login-password').value.trim();
+            const code = document.getElementById('login-code').value.trim().toUpperCase();
+            const remember = document.getElementById('login-remember').checked;
+
+            const member = state.members.find(m =>
+                m.id.trim().toUpperCase() === id &&
+                m.password === pass &&
+                m.code.trim().toUpperCase() === code
+            );
+            if (!member) {
+                showToast('Invalid Member ID, Password, or Verification Code.', 'error');
+                return;
+            }
+            currentUser = member;
+            if (remember) localStorage.setItem(SESSION_KEY, JSON.stringify({ id: member.id, code: member.code }));
+            else localStorage.removeItem(SESSION_KEY);
+            enterApp();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        }
+
+        function enterApp() {
+            setTimeout(recordVisit);
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('nav-admin-desktop').classList.toggle('hidden', !isAdmin);
+            document.getElementById('nav-admin-mobile').classList.toggle('hidden', !isAdmin);
+            document.querySelectorAll('.current-month-label').forEach(el => el.textContent = getCurrentMonthLabel());
+            renderAll();
+            switchTab('home');
+        }
+
+        function switchTab(tab) {
+            ['home', 'feed', 'chat', 'calendar', 'members', 'admin', 'profile'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = active
+                    ? 'nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-amber-300 transition flex items-center gap-1.5'
+                    : 'nav-btn-desktop px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-800/50 transition flex items-center gap-1.5';
+            });
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.classList.toggle('text-emerald-800', active);
+                btn.classList.toggle('text-slate-400', !active);
+            });
+            renderAll();
+            if (tab === 'chat') scrollChatToBottom();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Render Everything
+        function renderAll() {
+            renderExtras();
+            if (!currentUser) return;
+            const state = loadState();
+            const MONTHLY_TARGET = Number(state.settings.monthlyTarget) || 50;
+            // Refresh currentUser reference from latest state
+            currentUser = state.members.find(m => m.id === currentUser.id) || currentUser;
+
+            const currentMonth = getCurrentMonthKey();
+            const todayDM = getTodayDayMonth();
+            const confirmedDeposits = state.deposits.filter(d => d.status === 'confirmed');
+            const totalConfirmed = confirmedDeposits.reduce((s, d) => s + Number(d.amount), 0);
+            const totalExpenses = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+            const poolBalance = totalConfirmed - totalExpenses;
+            const confirmedMonth = confirmedDeposits.filter(d => d.month === currentMonth);
+            const monthCollected = confirmedMonth.reduce((s, d) => s + Number(d.amount), 0);
+
+            // Header
+            document.getElementById('header-user-badge').textContent = `${currentUser.id} • ${currentUser.name}`;
+            document.getElementById('header-avatar-btn').innerHTML = getAvatarHTML(currentUser, 'w-8 h-8', 'text-[11px]');
+            document.getElementById('greeting-text').textContent = `Akwaaba, ${currentUser.name.split(' ')[0]}!`;
+
+            // Birthday Banner
+            const bdayMembers = state.members.filter(m => Number(m.bdayDay) === todayDM.day && m.bdayMonth === todayDM.month);
+            const banner = document.getElementById('birthday-banner');
+            if (bdayMembers.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('birthday-banner-text').textContent = `Today is ${bdayMembers.map(m => m.name).join(' & ')}'s Birthday! 🎉`;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Home Pool Stats
+            document.getElementById('stat-pool-balance').textContent = poolBalance.toFixed(2);
+            document.getElementById('stat-month-collected').textContent = monthCollected.toFixed(0);
+            document.getElementById('stat-total-expenses').textContent = totalExpenses.toFixed(0);
+            document.getElementById('stat-member-count').textContent = state.members.length;
+
+            // Personal Progress
+            const myPaid = confirmedMonth.filter(d => d.memberId === currentUser.id).reduce((s, d) => s + Number(d.amount), 0);
+            const myPct = Math.min(100, Math.round((myPaid / MONTHLY_TARGET) * 100));
+            const myRem = Math.max(0, MONTHLY_TARGET - myPaid);
+            document.getElementById('personal-paid-amount').textContent = `GHS ${myPaid}`;
+            document.getElementById('personal-percent').textContent = `${myPct}%`;
+            document.getElementById('personal-progress-bar').style.width = `${myPct}%`;
+            const pill = document.getElementById('personal-status-pill');
+            if (myPaid >= MONTHLY_TARGET) {
+                pill.textContent = 'Paid';
+                pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+                document.getElementById('personal-remaining-text').textContent = `🎉 You completed your ${MONTHLY_TARGET} GHS goal this month!`;
+            } else {
+                pill.textContent = myPaid > 0 ? 'Partial' : 'Unpaid';
+                pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+                document.getElementById('personal-remaining-text').textContent = `GHS ${myRem} remaining to hit ${MONTHLY_TARGET} GHS this month.`;
+            }
+
+            // Home Expenses
+            document.getElementById('home-expenses-total-pill').textContent = `- GHS ${totalExpenses.toFixed(0)}`;
+            document.getElementById('home-expenses-list').innerHTML = state.expenses.map(exp => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">${esc(exp.title)}</p>
+                        <p class="text-[10px] text-slate-500">${exp.category} • ${exp.date}</p>
+                    </div>
+                    <span class="text-xs font-extrabold text-red-600">- GHS ${Number(exp.amount).toFixed(0)}</span>
+                </div>
+            `).join('') || `<p class="text-xs text-slate-400 text-center py-4">No expenses logged yet.</p>`;
+
+            // My Transactions
+            const myTx = state.deposits.filter(d => d.memberId === currentUser.id).slice().reverse();
+            document.getElementById('my-transactions-list').innerHTML = myTx.map(d => {
+                const cls = d.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : d.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-extrabold text-slate-900">GHS ${Number(d.amount).toFixed(2)}</span>
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${cls}">${d.status}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">${d.method} • Ref: <span class="font-mono">${esc(d.ref)}</span> • ${d.date}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `<p class="text-xs text-slate-400 text-center py-6">No deposits yet. Tap "Deposit Funds" to start!</p>`;
+
+            // Feed Tab
+            document.getElementById('composer-avatar').innerHTML = getAvatarHTML(currentUser, 'w-10 h-10', 'text-xs');
+            const postsEl = document.getElementById('feed-posts-list');
+            postsEl.innerHTML = state.posts.map(p => {
+                const author = state.members.find(m => m.id === p.authorId) || { name: 'Member', id: p.authorId, role: 'member' };
+                const liked = p.likes.includes(currentUser.id);
+                const canDelete = currentUser.id === p.authorId || currentUser.role === 'admin';
+                const timeStr = new Date(p.timestamp).toLocaleString('en-GH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                return `
+                    <article class="glass-card rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                ${getAvatarHTML(author, 'w-10 h-10', 'text-xs')}
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-sm font-bold text-slate-900">${esc(author.name)}${badge(author)}</span>
+                                        <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${author.id}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400">${timeStr}</p>
+                                </div>
+                            </div>
+                            ${canDelete ? `<button onclick="deletePost('${p.id}')" class="p-2 text-slate-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                        </div>
+                        <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">${esc(p.content)}</p>
+                        ${p.image ? `<img src="${p.image}" alt="Post attachment" class="w-full max-h-80 object-cover rounded-2xl border border-slate-200">` : ''}
+                        <div class="pt-2 border-t border-slate-100 flex items-center gap-4">
+                            <button onclick="toggleLikePost('${p.id}')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${liked ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                <i data-lucide="heart" class="w-4 h-4 ${liked ? 'fill-amber-500 text-amber-500' : ''}"></i>
+                                <span>${p.likes.length}</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('') || `<p class="text-sm text-slate-400 text-center py-8">No posts yet. Be the first to share a vibe!</p>`;
+
+            // Chat Tab
+            const messages = (state.messages || []).filter(m => chatWith
+                ? (m.senderId === currentUser.id && m.to === chatWith) || (m.senderId === chatWith && m.to === currentUser.id)
+                : !m.to);
+            document.getElementById('chat-count-pill').textContent = `${messages.length} message${messages.length === 1 ? '' : 's'}`;
+            const chatList = document.getElementById('chat-messages-list');
+            chatList.innerHTML = messages.map(msg => {
+                const isMe = msg.senderId === currentUser.id;
+                const sender = state.members.find(m => m.id === msg.senderId) || { name: 'Member', id: msg.senderId, role: 'member' };
+                const timeStr = new Date(msg.timestamp).toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit' });
+                const canDelete = currentUser.role === 'admin' || isMe;
+                return `
+                    <div class="flex items-end gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}">
+                        <div class="shrink-0">${getAvatarHTML(sender, 'w-8 h-8', 'text-[10px]')}</div>
+                        <div class="max-w-[78%] sm:max-w-[65%] ${isMe ? 'items-end' : 'items-start'} flex flex-col">
+                            <div class="flex items-center gap-1.5 mb-0.5 px-1 ${isMe ? 'flex-row-reverse' : ''}">
+                                <span class="text-[11px] font-bold text-slate-700">${esc(isMe ? 'You' : sender.name)}${badge(sender)}</span>
+                                <span class="text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-100 text-emerald-800">${sender.id}</span>
+                                <span class="text-[10px] text-slate-400">${timeStr}</span>
+                            </div>
+                            <div class="group relative px-3.5 py-2.5 rounded-2xl text-sm shadow-sm ${isMe ? 'bg-emerald-800 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'}">
+                                <p class="whitespace-pre-wrap break-words">${esc(msg.text)}</p>
+                                ${canDelete ? `<button onclick="deleteChatMessage('${msg.id}')" title="Delete message" class="opacity-0 group-hover:opacity-100 absolute -top-2 ${isMe ? '-left-6' : '-right-6'} p-1 rounded-full bg-white shadow border border-slate-200 text-slate-400 hover:text-red-600 transition"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10"><i data-lucide="messages-square" class="w-10 h-10 mb-2 opacity-40"></i><p class="text-sm font-semibold">No messages yet</p><p class="text-xs">Start the conversation with your FUNSIDE group!</p></div>`;
+
+            // Members Directory
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('members-privacy-note').textContent = isAdmin
+                ? 'Admin view: Payment status badges are visible to you.'
+                : 'Connect on TikTok & Snap. Individual payment amounts are hidden.';
+            document.getElementById('members-grid').innerHTML = state.members.map(m => {
+                const isBday = Number(m.bdayDay) === todayDM.day && m.bdayMonth === todayDM.month;
+                const paid = confirmedMonth.filter(d => d.memberId === m.id).reduce((s, d) => s + Number(d.amount), 0);
+                const statusBadge = paid >= MONTHLY_TARGET
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Paid (${MONTHLY_TARGET})</span>`
+                    : paid > 0
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Partial (${paid})</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Unpaid</span>`;
+                return `
+                    <div class="glass-card rounded-3xl p-5 shadow-sm border ${isBday ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200/70'} flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            ${getAvatarHTML(m, 'w-12 h-12', 'text-sm')}
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-sm font-extrabold text-slate-900 truncate">${esc(m.name)}${badge(m)}</p>
+                                    ${isBday ? '<span title="Birthday Today!">🎂</span>' : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${m.id}</span>
+                                    ${isAdmin ? statusBadge : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                            <p class="flex items-center gap-2"><i data-lucide="music-2" class="w-3.5 h-3.5 text-slate-400"></i> <span class="font-medium">${esc(m.tiktok || 'Not set')}</span></p>
+                            <p class="flex items-center gap-2"><i data-lucide="ghost" class="w-3.5 h-3.5 text-amber-500"></i> <span class="font-medium">${esc(m.snap || 'Not set')}</span></p>
+                            <p class="flex items-center gap-2"><i data-lucide="cake" class="w-3.5 h-3.5 text-pink-500"></i> <span class="font-semibold">${m.bdayDay} ${m.bdayMonth}</span> ${isBday ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 rounded">TODAY</span>' : ''}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Admin Pending Badges & Lists
+            const pendingDeps = state.deposits.filter(d => d.status === 'pending');
+            const badgeD = document.getElementById('admin-badge-desktop');
+            const badgeM = document.getElementById('admin-badge-mobile');
+            badgeD.textContent = pendingDeps.length;
+            badgeM.textContent = pendingDeps.length;
+            badgeD.classList.toggle('hidden', pendingDeps.length === 0);
+            badgeM.classList.toggle('hidden', pendingDeps.length === 0);
+
+            if (isAdmin) {
+                document.getElementById('admin-pending-list').innerHTML = pendingDeps.map(d => {
+                    const mem = state.members.find(m => m.id === d.memberId);
+                    return `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">${esc(mem ? mem.name : d.memberId)} <span class="text-xs font-mono text-slate-500">(${d.memberId})</span></p>
+                                <p class="text-xs text-slate-700">GHS <strong>${Number(d.amount).toFixed(2)}</strong> • ${d.method} • Ref: <span class="font-mono">${esc(d.ref)}</span></p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="updateDepositStatus('${d.id}','confirmed')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">Approve</button>
+                                <button onclick="updateDepositStatus('${d.id}','rejected')" class="px-3.5 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-xl transition">Reject</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') || `<p class="text-xs text-slate-400 text-center py-4">No pending deposits right now.</p>`;
+
+                document.getElementById('admin-ledger-table').innerHTML = state.members.map(m => {
+                    const paid = confirmedMonth.filter(d => d.memberId === m.id).reduce((s, d) => s + Number(d.amount), 0);
+                    const statusBadge = paid >= MONTHLY_TARGET
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Paid</span>`
+                        : paid > 0
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Partial</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Unpaid</span>`;
+                    return `
+                        <tr>
+                            <td class="py-3 font-bold text-slate-900">${esc(m.name)}${badge(m)} <span class="text-[10px] font-mono text-slate-400">(${m.id})</span></td>
+                            <td class="py-3 font-bold text-emerald-900">GHS ${paid}</td>
+                            <td class="py-3">${statusBadge}</td>
+                            <td class="py-3 font-mono text-[11px]"><span class="bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded font-bold">${m.code}</span> <span class="text-slate-400">/ ${esc(m.password)}</span></td>
+                            <td class="py-3 text-right whitespace-nowrap space-x-1">
+                                <button onclick="copyMemberInvite('${m.id}')" title="Copy WhatsApp Invite" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-bold">Copy</button>
+                                <button onclick="regenerateCode('${m.id}')" title="Regenerate Code" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">New Code</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                document.getElementById('admin-expenses-list').innerHTML = state.expenses.map(exp => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900">${esc(exp.title)} <span class="text-red-600">(- GHS ${Number(exp.amount).toFixed(2)})</span></p>
+                            <p class="text-[11px] text-slate-500">${exp.category} • ${exp.date} • ${esc(exp.note || 'No note')}</p>
+                        </div>
+                        <button onclick="deleteExpense('${exp.id}')" class="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                `).join('') || `<p class="text-xs text-slate-400 text-center py-4">No expenses logged.</p>`;
+
+                document.getElementById('set-momo-number').value = state.settings.momoNumber;
+                document.getElementById('set-momo-name').value = state.settings.momoName;
+                document.getElementById('set-paystack-link').value = state.settings.paystackLink || '';
+                document.getElementById('set-monthly-target').value = MONTHLY_TARGET;
+                renderVerificationCodesPool();
+            }
+
+            renderCalendar();
+
+            // Profile Tab
+            document.getElementById('profile-avatar-large').innerHTML = getAvatarHTML(currentUser, 'w-24 h-24', 'text-2xl');
+            document.getElementById('profile-display-id').textContent = `${currentUser.id} • Code: ${currentUser.code}`;
+            document.getElementById('profile-display-name').textContent = currentUser.name;
+            document.getElementById('prof-name').value = currentUser.name;
+            document.getElementById('prof-tiktok').value = currentUser.tiktok || '';
+            document.getElementById('prof-snap').value = currentUser.snap || '';
+            document.getElementById('prof-bday-day').value = currentUser.bdayDay || 1;
+            document.getElementById('prof-bday-month').value = currentUser.bdayMonth || 'Jan';
+            document.getElementById('prof-password').value = currentUser.password;
+
+            lucide.createIcons();
+        }
+
+        // Deposit Actions
+        function openDepositModal() {
+            const state = loadState();
+            document.getElementById('display-momo-number').textContent = state.settings.momoNumber || 'Not set yet';
+            document.getElementById('display-momo-name').textContent = state.settings.momoName || 'FUNSIDE TREASURER';
+            const paystackBtn = document.getElementById('display-paystack-link');
+            const paystackMissing = document.getElementById('display-paystack-missing');
+            if (state.settings.paystackLink && state.settings.paystackLink.trim()) {
+                paystackBtn.href = state.settings.paystackLink.trim();
+                paystackBtn.classList.remove('hidden');
+                paystackMissing.classList.add('hidden');
+            } else {
+                paystackBtn.classList.add('hidden');
+                paystackMissing.classList.remove('hidden');
+            }
+            document.getElementById('deposit-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function setDepositAmount(a) { document.getElementById('deposit-amount').value = a; }
+        function switchPaymentMethod(m) {
+            activePaymentMethod = m;
+            document.getElementById('method-momo-panel').classList.toggle('hidden', m !== 'momo');
+            document.getElementById('method-paystack-panel').classList.toggle('hidden', m === 'momo');
+            document.getElementById('method-momo-btn').className = m === 'momo' ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-emerald-900 shadow-sm transition' : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition';
+            document.getElementById('method-paystack-btn').className = m !== 'momo' ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-emerald-900 shadow-sm transition' : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition';
+        }
+        function copyMomoNumber() {
+            copyText(document.getElementById('display-momo-number').textContent.replace(/\s+/g, ''), 'MoMo number copied!');
+        }
+        function handleDepositSubmit(e) {
+            e.preventDefault();
+            const state = loadState();
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            if (!(amount > 0)) return showToast('Enter an amount above 0.', 'error');
+            const ref = activePaymentMethod === 'momo'
+                ? (document.getElementById('deposit-ref').value.trim() || 'MOMO-REF')
+                : `PSK-${Math.floor(10000 + Math.random() * 90000)}`;
+            state.deposits.push({
+                id: 'D' + Date.now(), memberId: currentUser.id, amount,
+                method: activePaymentMethod === 'momo' ? 'MoMo' : 'Paystack',
+                ref, status: 'pending', month: getCurrentMonthKey(), date: new Date().toISOString().split('T')[0]
+            });
+            saveState(state);
+            document.getElementById('deposit-ref').value = '';
+            closeModal('deposit-modal');
+            showToast('Deposit submitted! Waiting for Admin approval.');
+            renderAll();
+        }
+
+        // Feed Actions
+        async function handlePostImageSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                pendingPostImageBase64 = await compressImageFile(file, 640, 0.72);
+                document.getElementById('post-image-preview').src = pendingPostImageBase64;
+                document.getElementById('post-image-preview-wrap').classList.remove('hidden');
+            } catch {
+                showToast('Could not process image.', 'error');
+            }
+        }
+        function clearPostImage() {
+            pendingPostImageBase64 = null;
+            document.getElementById('post-image-input').value = '';
+            document.getElementById('post-image-preview-wrap').classList.add('hidden');
+        }
+        function handleCreatePost(e) {
+            e.preventDefault();
+            const content = document.getElementById('post-content').value.trim();
+            if (!content && !pendingPostImageBase64) return;
+            const state = loadState();
+            state.posts.unshift({
+                id: 'P' + Date.now(),
+                authorId: currentUser.id,
+                content,
+                image: pendingPostImageBase64,
+                timestamp: new Date().toISOString(),
+                likes: []
+            });
+            saveState(state);
+            document.getElementById('post-content').value = '';
+            clearPostImage();
+            showToast('Posted to FUNSIDE feed!');
+            renderAll();
+        }
+        function toggleLikePost(postId) {
+            const state = loadState();
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+            const idx = post.likes.indexOf(currentUser.id);
+            if (idx === -1) post.likes.push(currentUser.id);
+            else post.likes.splice(idx, 1);
+            saveState(state);
+            renderAll();
+        }
+        function deletePost(postId) {
+            showConfirm('Delete Post', 'Are you sure you want to delete this post?', () => {
+                const state = loadState();
+                state.posts = state.posts.filter(p => p.id !== postId);
+                saveState(state);
+                showToast('Post deleted.');
+                renderAll();
+            });
+        }
+
+        // Chat Actions
+        function scrollChatToBottom() {
+            const el = document.getElementById('chat-messages-list');
+            if (el) el.scrollTop = el.scrollHeight;
+        }
+        function handleSendChat(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const state = loadState();
+            if (!state.messages) state.messages = [];
+            state.messages.push({
+                to: chatWith || null,
+                id: 'M' + Date.now(),
+                senderId: currentUser.id,
+                text,
+                timestamp: new Date().toISOString()
+            });
+            saveState(state);
+            input.value = '';
+            renderAll();
+            scrollChatToBottom();
+        }
+        function deleteChatMessage(msgId) {
+            showConfirm('Delete Message', 'Remove this chat message for everyone?', () => {
+                const state = loadState();
+                state.messages = (state.messages || []).filter(m => m.id !== msgId);
+                saveState(state);
+                showToast('Message deleted.');
+                renderAll();
+            });
+        }
+
+        // Profile Actions
+        async function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFile(file, 256, 0.78);
+                const state = loadState();
+                const mem = state.members.find(m => m.id === currentUser.id);
+                if (mem) {
+                    mem.avatar = dataUrl;
+                    saveState(state);
+                    showToast('Profile picture updated!');
+                    renderAll();
+                }
+            } catch {
+                showToast('Failed to upload photo.', 'error');
+            }
+        }
+        function handleProfileUpdate(e) {
+            e.preventDefault();
+            const state = loadState();
+            const mem = state.members.find(m => m.id === currentUser.id);
+            if (!mem) return;
+            mem.name = document.getElementById('prof-name').value.trim();
+            mem.tiktok = document.getElementById('prof-tiktok').value.trim();
+            mem.snap = document.getElementById('prof-snap').value.trim();
+            mem.bdayDay = parseInt(document.getElementById('prof-bday-day').value, 10);
+            mem.bdayMonth = document.getElementById('prof-bday-month').value;
+            mem.password = document.getElementById('prof-password').value.trim() || mem.password;
+            saveState(state);
+            showToast('Profile saved successfully!');
+            renderAll();
+        }
+
+        // Admin Actions
+        function updateDepositStatus(id, status) {
+            const state = loadState();
+            const dep = state.deposits.find(d => d.id === id);
+            if (dep) {
+                dep.status = status;
+                saveState(state);
+                showToast(status === 'confirmed' ? 'Deposit approved!' : 'Deposit rejected.', status === 'confirmed' ? 'success' : 'error');
+                renderAll();
+            }
+        }
+        function openCreateMemberModal() { document.getElementById('create-member-modal').classList.remove('hidden'); }
+        function handleCreateMember(e) {
+            e.preventDefault();
+            const state = loadState();
+            
+            const newId = nextMemberId(state.members);
+            const newCode = generateVerificationCode();
+            const newMem = {
+                id: newId,
+                name: document.getElementById('new-mem-name').value.trim(),
+                password: document.getElementById('new-mem-pass').value.trim(),
+                code: newCode,
+                role: 'member',
+                avatar: null,
+                tiktok: document.getElementById('new-mem-tiktok').value.trim(),
+                snap: document.getElementById('new-mem-snap').value.trim(),
+                bdayDay: parseInt(document.getElementById('new-mem-bday-day').value, 10),
+                bdayMonth: document.getElementById('new-mem-bday-month').value
+            };
+            state.members.push(newMem);
+            saveState(state);
+            e.target.reset();
+            closeModal('create-member-modal');
+            copyMemberInvite(newId);
+            renderAll();
+        }
+        function copyMemberInvite(memberId) {
+            const state = loadState();
+            const m = state.members.find(x => x.id === memberId);
+            if (!m) return;
+            const msg = `🎉 *Welcome to FUNSIDE!*\nHere are your private mini-account login details:\n\n🆔 *Member ID:* ${m.id}\n🔑 *Password:* ${m.password}\n🛡️ *Verification Code:* ${m.code}\n\nKeep your code safe & log in to view the feed and contribute!`;
+            copyText(msg, `Copied WhatsApp login details for ${m.id}!`);
+        }
+        function regenerateCode(memberId) {
+            const state = loadState();
+            const m = state.members.find(x => x.id === memberId);
+            if (!m) return;
+            m.code = generateVerificationCode();
+            saveState(state);
+            showToast(`New code ${m.code} generated for ${m.id}`);
+            renderAll();
+        }
+        function handleAddExpense(e) {
+            e.preventDefault();
+            const state = loadState();
+            state.expenses.unshift({
+                id: 'E' + Date.now(),
+                title: document.getElementById('exp-title').value.trim(),
+                amount: parseFloat(document.getElementById('exp-amount').value),
+                category: document.getElementById('exp-category').value,
+                note: document.getElementById('exp-note').value.trim(),
+                date: new Date().toISOString().split('T')[0]
+            });
+            saveState(state);
+            e.target.reset();
+            showToast('Expense logged & deducted from pool!');
+            renderAll();
+        }
+        function deleteExpense(id) {
+            showConfirm('Delete Expense', 'Remove this expense and restore the amount to the pool?', () => {
+                const state = loadState();
+                state.expenses = state.expenses.filter(x => x.id !== id);
+                saveState(state);
+                showToast('Expense deleted.');
+                renderAll();
+            });
+        }
+        function handleSaveSettings(e) {
+            e.preventDefault();
+            const state = loadState();
+            state.settings.momoNumber = document.getElementById('set-momo-number').value.trim();
+            state.settings.momoName = document.getElementById('set-momo-name').value.trim();
+            state.settings.paystackLink = document.getElementById('set-paystack-link').value.trim();
+            state.settings.monthlyTarget = parseFloat(document.getElementById('set-monthly-target').value) || 50;
+            saveState(state);
+            showToast('Payment & group settings updated!');
+            renderAll();
+        }
+        function openWhatsAppSummaryModal() {
+            const state = loadState();
+            const currentMonth = getCurrentMonthKey();
+            const confirmed = state.deposits.filter(d => d.status === 'confirmed');
+            const totalConfirmed = confirmed.reduce((s, d) => s + Number(d.amount), 0);
+            const totalExpenses = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+            const monthCollected = confirmed.filter(d => d.month === currentMonth).reduce((s, d) => s + Number(d.amount), 0);
+            const text = `🌟 *FUNSIDE Group Update — ${getCurrentMonthLabel()}* 🌟\n\n` +
+                `💰 *Pool Balance:* GHS ${(totalConfirmed - totalExpenses).toFixed(2)}\n` +
+                `📈 *Collected This Month:* GHS ${monthCollected.toFixed(2)}\n` +
+                `🧾 *Total Expenses:* GHS ${totalExpenses.toFixed(2)}\n` +
+                `👥 *Members:* ${state.members.length}\n\n` +
+                `Deposit via MoMo: ${state.settings.momoNumber} (${state.settings.momoName})\n` +
+                `Log your deposit in the FUNSIDE app! 💪`;
+            document.getElementById('whatsapp-summary-text').value = text;
+            document.getElementById('whatsapp-modal').classList.remove('hidden');
+        }
+        function copyWhatsAppSummary() {
+            copyText(document.getElementById('whatsapp-summary-text').value, 'Summary copied for WhatsApp!');
+            closeModal('whatsapp-modal');
+        }
+
+        // ==================== VERIFICATION CODES POOL (ADMIN) ====================
+        function setCodesFilter(filter) {
+            codesFilter = filter;
+            document.querySelectorAll('.cfilter-btn').forEach(btn => {
+                const active = btn.dataset.cfilter === filter;
+                btn.className = active
+                    ? 'cfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-emerald-900 shadow-sm transition'
+                    : 'cfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition';
+            });
+            renderVerificationCodesPool();
+        }
+
+        function renderVerificationCodesPool() {
+            const listEl = document.getElementById('admin-codes-list');
+            if (!listEl) return;
+            const state = loadState();
+            const query = (document.getElementById('codes-search')?.value || '').trim().toUpperCase();
+            const all = state.verificationCodes || [];
+            const availableCount = all.filter(c => !c.used).length;
+            const countPill = document.getElementById('codes-pool-count');
+            if (countPill) countPill.textContent = `${availableCount} / ${all.length} free`;
+
+            const filtered = all.filter(c => {
+                if (codesFilter === 'available' && c.used) return false;
+                if (codesFilter === 'used' && !c.used) return false;
+                if (query) {
+                    const matchCode = c.code.toUpperCase().includes(query);
+                    const matchUser = (c.usedBy || '').toUpperCase().includes(query);
+                    if (!matchCode && !matchUser) return false;
+                }
+                return true;
+            });
+
+            listEl.innerHTML = filtered.map(c => `
+                <div class="p-3 rounded-2xl border ${c.used ? 'bg-slate-50 border-slate-200' : 'bg-white border-amber-200'} flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-mono text-xs font-extrabold ${c.used ? 'text-slate-400 line-through' : 'text-slate-900'}">${c.code}</p>
+                        ${c.used
+                            ? `<span class="text-[10px] font-bold text-slate-500">Used by ${c.usedBy}</span>`
+                            : `<span class="text-[10px] font-bold text-emerald-700">Available</span>`}
+                    </div>
+                    ${c.used ? '' : `
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="copyText('${c.code}', 'Code ${c.code} copied!')" title="Copy Code" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition">Copy</button>
+                            <button onclick="copyCodeInvite('${c.code}')" title="Copy WhatsApp Invite" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-bold transition">WA Invite</button>
+                        </div>
+                    `}
+                </div>
+            `).join('') || `<p class="col-span-full text-xs text-slate-400 text-center py-6">No codes match your filter.</p>`;
+        }
+
+        function copyCodeInvite(code) {
+            const msg = `Welcome to FUNSIDE! Use this verification code to create your account: ${code}`;
+            copyText(msg, `Copied WhatsApp invite for ${code}!`);
+        }
+
+        function generateExtraCodes(count = 10) {
+            const state = loadState();
+            const existing = new Set((state.verificationCodes || []).map(c => c.code));
+            const more = generateUniqueCodesPool(count, existing);
+            state.verificationCodes = [...(state.verificationCodes || []), ...more];
+            saveState(state);
+            showToast(`Generated ${count} new verification codes!`);
+            renderVerificationCodesPool();
+        }
+
+        // ==================== INTERACTIVE CALENDAR ====================
+        function changeCalendarMonth(delta) {
+            calMonth += delta;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        }
+
+        function selectCalendarDate(dateStr) {
+            selectedCalDate = dateStr;
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            if (!grid) return;
+            const state = loadState();
+            document.getElementById('calendar-month-label').textContent = `${MONTH_FULL[calMonth]} ${calYear}`;
+
+            const firstDay = new Date(calYear, calMonth, 1).getDay();
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const todayStr = new Date().toLocaleDateString('en-CA');
+            const monthAbbr = MONTH_ABBR[calMonth];
+
+            let html = '';
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="h-12 sm:h-14 rounded-xl bg-slate-50/50"></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isToday = dateStr === todayStr;
+                const isSelected = dateStr === selectedCalDate;
+                const isDeadline = d === daysInMonth;
+                const hasBday = state.members.some(m => Number(m.bdayDay) === d && m.bdayMonth === monthAbbr);
+                const hasEvent = (state.events || []).some(ev => ev.date === dateStr);
+
+                html += `
+                    <button type="button" onclick="selectCalendarDate('${dateStr}')" class="min-h-[48px] sm:min-h-[76px] rounded-xl p-1 sm:p-2 text-xs sm:text-sm flex flex-col items-center justify-between border transition ${isSelected ? 'bg-emerald-900 text-white border-emerald-900 shadow-md' : isToday ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-white border-slate-100 hover:border-emerald-300 text-slate-800'}">
+                        <span class="font-extrabold">${d}</span>
+                        <div class="flex items-center gap-0.5">
+                            ${isToday ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-emerald-600'}"></span>` : ''}
+                            ${hasBday ? `<span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>` : ''}
+                            ${isDeadline ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>` : ''}
+                            ${hasEvent ? `<span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>` : ''}
+                        </div>
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+
+            // Selected Day Details
+            const [sy, sm, sd] = selectedCalDate.split('-').map(Number);
+            const selAbbr = MONTH_ABBR[sm - 1];
+            document.getElementById('calendar-selected-label').textContent = `${selAbbr} ${sd}, ${sy}`;
+            const bdays = state.members.filter(m => Number(m.bdayDay) === sd && m.bdayMonth === selAbbr);
+            const dayEvents = (state.events || []).filter(ev => ev.date === selectedCalDate);
+            const lastDay = new Date(sy, sm, 0).getDate();
+
+            const items = [];
+            if (selectedCalDate === todayStr && todayStr.endsWith('-01-01')) {
+                items.push(`<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900">🎆 Today is New Year's Day!</div>`);
+            }
+            if (sd === lastDay) {
+                items.push(`<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">💰 Monthly ${state.settings.monthlyTarget || 50} GHS Contribution Deadline</div>`);
+            }
+            bdays.forEach(m => {
+                items.push(`<div class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-pink-900">🎂 ${esc(m.name)}'s Birthday!</div>`);
+            });
+            dayEvents.forEach(ev => {
+                const canDel = currentUser && (currentUser.role === 'admin' || ev.createdBy === currentUser.id);
+                items.push(`
+                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-bold text-teal-950">${esc(ev.title)}</p>
+                            ${ev.note ? `<p class="text-[11px] text-teal-800">${esc(ev.note)}</p>` : ''}
+                        </div>
+                        ${canDel ? `<button onclick="deleteCalendarEvent('${ev.id}')" class="text-teal-500 hover:text-red-600 p-0.5"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                `);
+            });
+
+            document.getElementById('calendar-day-events').innerHTML = items.join('') || `<p class="text-xs text-slate-400 text-center py-4">No events or birthdays on this date.</p>`;
+            lucide.createIcons();
+        }
+
+        function handleAddCalendarEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('cal-event-title').value.trim();
+            const note = document.getElementById('cal-event-note').value.trim();
+            if (!title) return;
+            const state = loadState();
+            state.events = state.events || [];
+            state.events.push({
+                id: 'EV' + Date.now(),
+                date: selectedCalDate,
+                title,
+                note,
+                createdBy: currentUser.id
+            });
+            saveState(state);
+            e.target.reset();
+            showToast('Event added to calendar!');
+            renderCalendar();
+        }
+
+        function deleteCalendarEvent(id) {
+            const state = loadState();
+            state.events = (state.events || []).filter(ev => ev.id !== id);
+            saveState(state);
+            showToast('Event removed.');
+            renderCalendar();
+        }
+
+        // ==================== NEW YEAR 2027 CONFETTI / FIREWORKS ====================
+        let nyAnimId = null;
+        function replayNewYearEffect() {
+            const canvas = document.getElementById('newyear-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (nyAnimId) cancelAnimationFrame(nyAnimId);
+
+            const colors = ['#fbbf24', '#10b981', '#34d399', '#f59e0b', '#ffffff', '#14b8a6'];
+            const particles = [];
+            for (let i = 0; i < 95; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: -15 - Math.random() * 140,
+                    vx: (Math.random() - 0.5) * 3.2,
+                    vy: 2 + Math.random() * 3.5,
+                    size: 4 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.2,
+                    alpha: 1
+                });
+            }
+
+            let frames = 0;
+            function step() {
+                frames++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    if (frames > 140) p.alpha = Math.max(0, p.alpha - 0.015);
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                    ctx.restore();
+                });
+                if (frames < 220) {
+                    nyAnimId = requestAnimationFrame(step);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            step();
+        }
+
+        // Auto-restore remembered session & trigger New Year 2027 effect
+        window.onload = async () => {
+            lucide.createIcons();
+            replayNewYearEffect();
+            await sync();
+            recordVisit();
+            const saved = localStorage.getItem(SESSION_KEY);
+            if (saved) {
+                try {
+                    const { id, code } = JSON.parse(saved);
+                    const state = loadState();
+                    const found = state.members.find(m => m.id.toUpperCase() === id.toUpperCase() && m.code.toUpperCase() === code.toUpperCase());
+                    if (found) { currentUser = found; enterApp(); }
+                } catch {}
+            }
+        };
+    </script>
+</body>
+</html>
